@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:encrypt/encrypt.dart' as encrypt;
 import 'package:wisata_candi_celline/widgets/profile_info_item.dart';
 import 'package:wisata_candi_celline/providers/favorite_provider.dart';
 import 'package:wisata_candi_celline/providers/auth_provider.dart';
-import 'package:wisata_candi_celline/screens/sign_in_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -19,17 +20,119 @@ class _ProfileScreenState extends State<ProfileScreen> {
   int favoriteCandiCount = 0;
   final counter = ValueNotifier<int>(0);
 
-  // TODO: 5. Implementasi fungsi signIn
-  void _signIn() {
-    Navigator.pushNamed(context, '/signin');
+  @override
+  void initState() {
+    super.initState();
+    _loadUserData();
   }
 
-  // TODO: 6. Implementasi fungsi signOut
-  void signOut() {
-    // ignore: invalid_use_of_protected_member
+  // Tugas 1: Memuat dan mendekripsi data pengguna dari SharedPreferences
+  Future<void> _loadUserData() async {
+    final prefs = await SharedPreferences.getInstance();
+    final isSignedIn = prefs.getBool('isSignedIn') ?? false;
+
+    if (!isSignedIn) {
+      setState(() {
+        fullName = '';
+        userName = '';
+      });
+      return;
+    }
+
+    final encryptedFullName = prefs.getString('fullname') ?? '';
+    final encryptedUsername = prefs.getString('username') ?? '';
+    final keyString = prefs.getString('key') ?? '';
+    final ivString = prefs.getString('iv') ?? '';
+
+    if (encryptedFullName.isNotEmpty &&
+        encryptedUsername.isNotEmpty &&
+        keyString.isNotEmpty &&
+        ivString.isNotEmpty) {
+      final key = encrypt.Key.fromBase64(keyString);
+      final iv = encrypt.IV.fromBase64(ivString);
+      final encrypter = encrypt.Encrypter(encrypt.AES(key));
+
+      setState(() {
+        fullName = encrypter.decrypt64(encryptedFullName, iv: iv);
+        userName = encrypter.decrypt64(encryptedUsername, iv: iv);
+      });
+    }
+  }
+
+  // TODO: 5. Implementasi fungsi signIn
+  void _signIn() async {
+    await Navigator.pushNamed(context, '/signin');
+    _loadUserData();
+  }
+
+  // Tugas 2: Implementasi fungsi signOut
+  Future<void> signOut() async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('isSignedIn', false);
+    await prefs.setString('fullname', '');
+    await prefs.setString('username', '');
+    await prefs.setString('password', '');
+
+    if (!mounted) return;
+    context.read<AuthProvider>().signOut();
+
     setState(() {
-      // isSignedIn = !isSignedIn;
+      fullName = '';
+      userName = '';
     });
+  }
+
+  // Tugas 3: Implementasi fungsi editFullName dengan enkripsi
+  Future<void> editFullName() async {
+    final TextEditingController editNameController =
+        TextEditingController(text: fullName);
+
+    final String? newName = await showDialog<String>(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('Ubah Nama Lengkap'),
+          content: TextField(
+            controller: editNameController,
+            decoration: const InputDecoration(
+              labelText: 'Nama Lengkap Baru',
+              border: OutlineInputBorder(),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Batal'),
+            ),
+            ElevatedButton(
+              onPressed: () {
+                Navigator.pop(context, editNameController.text.trim());
+              },
+              child: const Text('Simpan'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (newName != null && newName.isNotEmpty) {
+      final prefs = await SharedPreferences.getInstance();
+      final keyString = prefs.getString('key') ?? '';
+      final ivString = prefs.getString('iv') ?? '';
+
+      if (keyString.isNotEmpty && ivString.isNotEmpty) {
+        final key = encrypt.Key.fromBase64(keyString);
+        final iv = encrypt.IV.fromBase64(ivString);
+        final encrypter = encrypt.Encrypter(encrypt.AES(key));
+
+        final encryptedNewName = encrypter.encrypt(newName, iv: iv);
+        await prefs.setString('fullname', encryptedNewName.base64);
+
+        setState(() {
+          fullName = newName;
+        });
+      }
+    }
   }
 
   @override
@@ -101,7 +204,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ProfileInfoItem(
                         icon: Icons.lock,
                         label: 'Pengguna',
-                        value: userName,
+                        value: auth.isSignedIn ? userName : '',
                         iconColor: Colors.amber,
                       ),
 
@@ -112,9 +215,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       ProfileInfoItem(
                         icon: Icons.person,
                         label: 'Nama',
-                        value: fullName,
+                        value: auth.isSignedIn ? fullName : '',
                         showEditIcon: auth.isSignedIn,
-                        onEditPressed: () => debugPrint('Icon edit ditekan'),
+                        onEditPressed: editFullName,
                         iconColor: Colors.blue,
                       ),
 
@@ -137,8 +240,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       const SizedBox(height: 20),
                       auth.isSignedIn
                           ? TextButton(
-                              onPressed: () =>
-                                  context.read<AuthProvider>().signOut(),
+                              onPressed: signOut,
                               child: const Text(
                                 'Sign Out',
                                 style: TextStyle(color: Colors.red),
