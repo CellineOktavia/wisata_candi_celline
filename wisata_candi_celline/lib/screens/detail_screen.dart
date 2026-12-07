@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wisata_candi_celline/models/candi.dart';
+import 'package:wisata_candi_celline/providers/auth_provider.dart';
+import 'package:wisata_candi_celline/providers/favorite_provider.dart';
 import 'package:wisata_candi_celline/screens/profile_screen.dart';
 
 class DetailScreen extends StatefulWidget {
@@ -42,19 +45,24 @@ class _DetailScreenState extends State<DetailScreen> {
   }
 
   Future<void> _toggleFavorite() async {
-    SharedPreferences prefs = await SharedPreferences.getInstance();
-
-    // Memeriksa apakah pengguna sudah sign in
-    if (!isSignedIn) {
-      // Jika belum sign in, arahkan ke SignInScreen
+    final authSignedIn = context.read<AuthProvider>().isSignedIn || isSignedIn;
+    if (!authSignedIn) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        Navigator.pushReplacementNamed(context, '/signin');
+        if (mounted) {
+          Navigator.pushNamed(context, '/signin').then((_) {
+            _checkSignInStatus();
+          });
+        }
       });
       return;
     }
 
+    SharedPreferences prefs = await SharedPreferences.getInstance();
     bool favoriteStatus = !isFavorite;
-    prefs.setBool('favorite_${widget.candi.name}', favoriteStatus);
+    await prefs.setBool('favorite_${widget.candi.name}', favoriteStatus);
+
+    if (!mounted) return;
+    context.read<FavoriteProvider>().toggle(widget.candi.name);
 
     setState(() {
       isFavorite = favoriteStatus;
@@ -63,6 +71,12 @@ class _DetailScreenState extends State<DetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final authSignedIn = context.watch<AuthProvider>().isSignedIn || isSignedIn;
+    final providerFavorite = context
+        .watch<FavoriteProvider>()
+        .isFavorite(widget.candi.name);
+    final activeFavorite = providerFavorite || isFavorite;
+
     return Scaffold(
       body: SingleChildScrollView(
         child: Column(
@@ -136,10 +150,12 @@ class _DetailScreenState extends State<DetailScreen> {
                           _toggleFavorite();
                         },
                         icon: Icon(
-                          isSignedIn && isFavorite
+                          authSignedIn && activeFavorite
                               ? Icons.favorite
                               : Icons.favorite_border,
-                          color: isSignedIn && isFavorite ? Colors.red : null,
+                          color: authSignedIn && activeFavorite
+                              ? Colors.red
+                              : null,
                         ),
                       ),
                     ],
