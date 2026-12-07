@@ -8,6 +8,7 @@ class FavoriteProvider extends ChangeNotifier {
     _loadFromPrefs();
   }
 
+  Set<String> get favorites => _favorites;
   int get count => _favorites.length;
 
   bool isFavorite(String name) => _favorites.contains(name);

@@ -30,18 +30,22 @@ class _DetailScreenState extends State<DetailScreen> {
   void _checkSignInStatus() async {
     SharedPreferences prefs = await SharedPreferences.getInstance();
     bool signedIn = prefs.getBool('isSignedIn') ?? false;
-    setState(() {
-      isSignedIn = signedIn;
-    });
+    if (mounted) {
+      setState(() {
+        isSignedIn = signedIn;
+      });
+    }
   }
 
   // Memeriksa status favorit
   void _loadFavoriteStatus() async {
     SharedPreferences prefs = await SharedPreferences.getInstance();
     bool favorite = prefs.getBool('favorite_${widget.candi.name}') ?? false;
-    setState(() {
-      isFavorite = favorite;
-    });
+    if (mounted) {
+      setState(() {
+        isFavorite = favorite;
+      });
+    }
   }
 
   Future<void> _toggleFavorite() async {
@@ -49,7 +53,9 @@ class _DetailScreenState extends State<DetailScreen> {
     if (!authSignedIn) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (mounted) {
-          Navigator.pushNamed(context, '/signin').then((_) {
+          Navigator.of(context, rootNavigator: true)
+              .pushNamed('/signin')
+              .then((_) {
             _checkSignInStatus();
           });
         }
@@ -58,7 +64,9 @@ class _DetailScreenState extends State<DetailScreen> {
     }
 
     SharedPreferences prefs = await SharedPreferences.getInstance();
-    bool favoriteStatus = !isFavorite;
+    final currentFavorite =
+        context.read<FavoriteProvider>().isFavorite(widget.candi.name);
+    bool favoriteStatus = !currentFavorite;
     await prefs.setBool('favorite_${widget.candi.name}', favoriteStatus);
 
     if (!mounted) return;
@@ -72,10 +80,9 @@ class _DetailScreenState extends State<DetailScreen> {
   @override
   Widget build(BuildContext context) {
     final authSignedIn = context.watch<AuthProvider>().isSignedIn || isSignedIn;
-    final providerFavorite = context
+    final activeFavorite = context
         .watch<FavoriteProvider>()
         .isFavorite(widget.candi.name);
-    final activeFavorite = providerFavorite || isFavorite;
 
     return Scaffold(
       body: SingleChildScrollView(

@@ -44,7 +44,6 @@ class MyApp extends StatelessWidget {
       ),
       // Menambahkan home agar aplikasi tahu halaman pertama yang dijalankan adalah MainScreen
       home: const MainScreen(),
-      initialRoute: '/',
       routes: {
         '/homescreen': (context) => const HomeScreen(),
         '/signin': (context) => const SignInScreen(),
@@ -64,53 +63,99 @@ class MainScreen extends StatefulWidget {
 class _MainScreenState extends State<MainScreen> {
   // TODO 1. Deklarasikan variabel
   int _currentIndex = 0;
-  final List<Widget> _children = [
-    HomeScreen(),
-    SearchScreen(),
-    FavoriteScreen(),
-    ProfileScreen(),
+
+  final List<GlobalKey<NavigatorState>> _navigatorKeys = [
+    GlobalKey<NavigatorState>(),
+    GlobalKey<NavigatorState>(),
+    GlobalKey<NavigatorState>(),
+    GlobalKey<NavigatorState>(),
   ];
+
+  final List<Widget> _children = [
+    const HomeScreen(),
+    const SearchScreen(),
+    const FavoriteScreen(),
+    const ProfileScreen(),
+  ];
+
+  Widget _buildOffstageNavigator(int index) {
+    return Offstage(
+      offstage: _currentIndex != index,
+      child: Navigator(
+        key: _navigatorKeys[index],
+        onGenerateRoute: (routeSettings) {
+          return MaterialPageRoute(
+            builder: (context) => _children[index],
+          );
+        },
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      // TODO 2. Buat properti body berupa widget yang ditampilkan
-      body: _children[_currentIndex],
-      
-      // TODO 3. Buat properti bottomNavigationBar dengan nilai Theme
-      bottomNavigationBar: Theme(
-        data: Theme.of(context).copyWith(
-          canvasColor: Colors.deepPurple[50],
-        ),
-      // TODO 4. Buat data dan child dari Theme
-        child: BottomNavigationBar(
-          currentIndex: _currentIndex,
-          onTap: (index) {
-            setState(() {
-              _currentIndex = index; // Mengubah halaman saat menu bawah ditekan
-            });
-          },
-          selectedItemColor: Colors.deepPurple,
-          unselectedItemColor: Colors.deepPurple[100],
-          showUnselectedLabels: true,
-          items: [
-            BottomNavigationBarItem(
-              icon: Icon(Icons.home, color: Colors.deepPurple),
-              label: 'Home',
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.search, color: Colors.deepPurple),
-              label: 'Search',
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.favorite, color: Colors.deepPurple),
-              label: 'Favorite',
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.person, color: Colors.deepPurple),
-              label: 'Profile',
-            ),
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) async {
+        if (didPop) return;
+        final navigator = _navigatorKeys[_currentIndex].currentState;
+        if (navigator != null && navigator.canPop()) {
+          navigator.pop();
+        }
+      },
+      child: Scaffold(
+        // TODO 2. Buat properti body berupa widget yang ditampilkan
+        body: Stack(
+          children: [
+            _buildOffstageNavigator(0),
+            _buildOffstageNavigator(1),
+            _buildOffstageNavigator(2),
+            _buildOffstageNavigator(3),
           ],
+        ),
+
+        // TODO 3. Buat properti bottomNavigationBar dengan nilai Theme
+        bottomNavigationBar: Theme(
+          data: Theme.of(context).copyWith(
+            canvasColor: Colors.deepPurple[50],
+          ),
+          // TODO 4. Buat data dan child dari Theme
+          child: BottomNavigationBar(
+            currentIndex: _currentIndex,
+            onTap: (index) {
+              if (_currentIndex == index) {
+                // Kembali ke halaman awal tab jika tab yang aktif ditekan lagi
+                _navigatorKeys[index]
+                    .currentState
+                    ?.popUntil((route) => route.isFirst);
+              } else {
+                setState(() {
+                  _currentIndex = index; // Mengubah halaman saat menu bawah ditekan
+                });
+              }
+            },
+            selectedItemColor: Colors.deepPurple,
+            unselectedItemColor: Colors.deepPurple[100],
+            showUnselectedLabels: true,
+            items: const [
+              BottomNavigationBarItem(
+                icon: Icon(Icons.home, color: Colors.deepPurple),
+                label: 'Home',
+              ),
+              BottomNavigationBarItem(
+                icon: Icon(Icons.search, color: Colors.deepPurple),
+                label: 'Search',
+              ),
+              BottomNavigationBarItem(
+                icon: Icon(Icons.favorite, color: Colors.deepPurple),
+                label: 'Favorite',
+              ),
+              BottomNavigationBarItem(
+                icon: Icon(Icons.person, color: Colors.deepPurple),
+                label: 'Profile',
+              ),
+            ],
+          ),
         ),
       ),
     );
