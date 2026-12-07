@@ -32,8 +32,7 @@ class ItemCard extends StatelessWidget {
               Expanded(
                 // TODO 7. Implementasi Hero animation
                 child: Hero(
-                  tag: candi
-                      .imageAsset, // Tag unik yang sama dengan di DetailScreen
+                  tag: candi.imageAsset, // Tag unik yang sama dengan di DetailScreen
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(15),
                     child: Image.asset(
