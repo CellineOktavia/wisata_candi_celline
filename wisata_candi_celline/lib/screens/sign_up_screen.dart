@@ -24,39 +24,44 @@ class _SignUpScreenState extends State<SignUpScreen> {
     final String username = _usernameController.text.trim();
     final String password = _passwordController.text.trim();
 
+    if (name.isEmpty || username.isEmpty || password.isEmpty) {
+      setState(() {
+        _errorText = 'Nama, nama pengguna, dan kata sandi tidak boleh kosong.';
+      });
+      return;
+    }
+
     if (password.length < 8 ||
         !password.contains(RegExp(r'[A-Z]')) ||
         !password.contains(RegExp(r'[a-z]')) ||
         !password.contains(RegExp(r'[0-9]')) ||
         !password.contains(RegExp(r'[!@#$%^&*(),.?":{}|<>]'))) {
       setState(() {
-        _errorText = 'Minimal 8 karakter, kombinasi [A-Z], [a-z], [0-9], [!@#\\\$%^&*(),.?":{}|<>]';
+        _errorText =
+            'Minimal 8 karakter, kombinasi [A-Z], [a-z], [0-9], [!@#\$%^&*(),.?":{}|<>]';
       });
       return;
     }
 
     // TODO: 3. Jika name, username, password tidak kosong lakukan enkripsi
-    if (name.isNotEmpty && username.isNotEmpty && password.isNotEmpty) {
-      final encrypt.Key key = encrypt.Key.fromLength(32);
-      final encrypt.IV iv = encrypt.IV.fromLength(16);
+    setState(() {
+      _errorText = '';
+    });
 
-      final encrypter = encrypt.Encrypter(encrypt.AES(key));
-      final encryptedName = encrypter.encrypt(name, iv: iv);
-      final encryptedUsername = encrypter.encrypt(username, iv: iv);
-      final encryptedPassword = encrypter.encrypt(password, iv: iv);
+    final encrypt.Key key = encrypt.Key.fromLength(32);
+    final encrypt.IV iv = encrypt.IV.fromLength(16);
 
-      // simpan data pengguna di SharedPreferences
-      await prefs.setString('fullname', encryptedName.base64);
-      await prefs.setString('username', encryptedUsername.base64);
-      await prefs.setString('password', encryptedPassword.base64);
-      await prefs.setString('key', key.base64);
-      await prefs.setString('iv', iv.base64);
-    } else {
-      setState(() {
-        _errorText = 'Nama, nama pengguna, dan kata sandi tidak boleh kosong.';
-      });
-      return;
-    }
+    final encrypter = encrypt.Encrypter(encrypt.AES(key));
+    final encryptedName = encrypter.encrypt(name, iv: iv);
+    final encryptedUsername = encrypter.encrypt(username, iv: iv);
+    final encryptedPassword = encrypter.encrypt(password, iv: iv);
+
+    // simpan data pengguna di SharedPreferences
+    await prefs.setString('fullname', encryptedName.base64);
+    await prefs.setString('username', encryptedUsername.base64);
+    await prefs.setString('password', encryptedPassword.base64);
+    await prefs.setString('key', key.base64);
+    await prefs.setString('iv', iv.base64);
 
     if (!mounted) return;
     // buat navigasi ke SignInScreen
@@ -117,8 +122,8 @@ class _SignUpScreenState extends State<SignUpScreen> {
                       suffixIcon: IconButton(
                         icon: Icon(
                           _obscurePassword
-                              ? Icons.visibility
-                              : Icons.visibility_off,
+                              ? Icons.visibility_off
+                              : Icons.visibility,
                         ),
                         onPressed: () {
                           setState(() {

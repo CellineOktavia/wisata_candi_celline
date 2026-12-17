@@ -89,14 +89,18 @@ class _SearchScreenState extends State<SearchScreen> {
               itemCount: _filterCandis.length,
               itemBuilder: (context, index) {
                 final candi = _filterCandis[index];
-                
+                final heroTag = 'search_${candi.imageAsset}';
+
                 // TODO 8. Implementasi GestureDetector dan Hero Animation
                 return GestureDetector(
                   onTap: () {
                     Navigator.push(
                       context,
                       MaterialPageRoute(
-                        builder: (context) => DetailScreen(candi: candi),
+                        builder: (context) => DetailScreen(
+                          candi: candi,
+                          heroTag: heroTag,
+                        ),
                       ),
                     );
                   },
@@ -114,7 +118,7 @@ class _SearchScreenState extends State<SearchScreen> {
                           width: 100,
                           height: 100,
                           child: Hero(
-                            tag: candi.imageAsset, // Tag unik Hero Animation
+                            tag: heroTag, // Tag unik Hero Animation
                             child: ClipRRect(
                               borderRadius: BorderRadius.circular(10),
                               child: Image.asset(

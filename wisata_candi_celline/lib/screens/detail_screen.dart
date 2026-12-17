@@ -9,7 +9,8 @@ import 'package:wisata_candi_celline/screens/profile_screen.dart';
 
 class DetailScreen extends StatefulWidget {
   final Candi candi;
-  const DetailScreen({super.key, required this.candi});
+  final String? heroTag;
+  const DetailScreen({super.key, required this.candi, this.heroTag});
 
   @override
   State<DetailScreen> createState() => _DetailScreenState();
@@ -93,9 +94,10 @@ class _DetailScreenState extends State<DetailScreen> {
               children: [
                 // Anak Pertama: Gambar Utama
                 Hero(
-                  tag: widget
-                      .candi
-                      .imageAsset, // Tag unik yang sama dengan di ItemCard
+                  tag: widget.heroTag ??
+                      widget
+                          .candi
+                          .imageAsset, // Tag unik yang sama dengan di ItemCard
 
                   child: Padding(
                     padding: const EdgeInsets.symmetric(

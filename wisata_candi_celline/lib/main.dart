@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:wisata_candi_celline/screens/home_screen.dart';
 import 'package:wisata_candi_celline/screens/profile_screen.dart';
 import 'package:wisata_candi_celline/screens/search_screen.dart';
 import 'package:wisata_candi_celline/screens/sign_in_screen.dart';
 import 'package:wisata_candi_celline/screens/favorite_screen.dart';
 import 'package:wisata_candi_celline/screens/sign_up_screen.dart';
-import 'package:provider/provider.dart';
 import 'providers/favorite_provider.dart';
 import 'providers/auth_provider.dart';
 
@@ -42,7 +42,6 @@ class MyApp extends StatelessWidget {
             .copyWith(primary: Colors.deepPurple, surface: Colors.deepPurple[50]),
         useMaterial3: true,
       ),
-      // Menambahkan home agar aplikasi tahu halaman pertama yang dijalankan adalah MainScreen
       home: const MainScreen(),
       routes: {
         '/homescreen': (context) => const HomeScreen(),
@@ -57,11 +56,10 @@ class MainScreen extends StatefulWidget {
   const MainScreen({super.key});
 
   @override
-  State<MainScreen> createState() => _MainScreenState(); // Diperbaiki penulisannya sesuai standar
+  State<MainScreen> createState() => _MainScreenState();
 }
 
 class _MainScreenState extends State<MainScreen> {
-  // TODO 1. Deklarasikan variabel
   int _currentIndex = 0;
 
   final List<GlobalKey<NavigatorState>> _navigatorKeys = [
@@ -71,11 +69,17 @@ class _MainScreenState extends State<MainScreen> {
     GlobalKey<NavigatorState>(),
   ];
 
-  final List<Widget> _children = [
+  late final List<Widget> _children = [
     const HomeScreen(),
     const SearchScreen(),
     const FavoriteScreen(),
-    const ProfileScreen(),
+    ProfileScreen(
+      onBackPressed: () {
+        setState(() {
+          _currentIndex = 0;
+        });
+      },
+    ),
   ];
 
   Widget _buildOffstageNavigator(int index) {
@@ -84,9 +88,28 @@ class _MainScreenState extends State<MainScreen> {
       child: Navigator(
         key: _navigatorKeys[index],
         onGenerateRoute: (routeSettings) {
-          return MaterialPageRoute(
-            builder: (context) => _children[index],
-          );
+          switch (routeSettings.name) {
+            case '/signin':
+              return MaterialPageRoute(
+                builder: (context) => const SignInScreen(),
+                settings: routeSettings,
+              );
+            case '/signup':
+              return MaterialPageRoute(
+                builder: (context) => const SignUpScreen(),
+                settings: routeSettings,
+              );
+            case '/homescreen':
+              return MaterialPageRoute(
+                builder: (context) => const HomeScreen(),
+                settings: routeSettings,
+              );
+            default:
+              return MaterialPageRoute(
+                builder: (context) => _children[index],
+                settings: routeSettings,
+              );
+          }
         },
       ),
     );
@@ -101,10 +124,14 @@ class _MainScreenState extends State<MainScreen> {
         final navigator = _navigatorKeys[_currentIndex].currentState;
         if (navigator != null && navigator.canPop()) {
           navigator.pop();
+        } else if (_currentIndex != 0) {
+          // Jika di halaman awal tab selain Home, kembali ke tab Home
+          setState(() {
+            _currentIndex = 0;
+          });
         }
       },
       child: Scaffold(
-        // TODO 2. Buat properti body berupa widget yang ditampilkan
         body: Stack(
           children: [
             _buildOffstageNavigator(0),
@@ -113,24 +140,20 @@ class _MainScreenState extends State<MainScreen> {
             _buildOffstageNavigator(3),
           ],
         ),
-
-        // TODO 3. Buat properti bottomNavigationBar dengan nilai Theme
         bottomNavigationBar: Theme(
           data: Theme.of(context).copyWith(
             canvasColor: Colors.deepPurple[50],
           ),
-          // TODO 4. Buat data dan child dari Theme
           child: BottomNavigationBar(
             currentIndex: _currentIndex,
             onTap: (index) {
               if (_currentIndex == index) {
-                // Kembali ke halaman awal tab jika tab yang aktif ditekan lagi
                 _navigatorKeys[index]
                     .currentState
                     ?.popUntil((route) => route.isFirst);
               } else {
                 setState(() {
-                  _currentIndex = index; // Mengubah halaman saat menu bawah ditekan
+                  _currentIndex = index;
                 });
               }
             },

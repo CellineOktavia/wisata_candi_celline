@@ -32,4 +32,15 @@ class FavoriteProvider extends ChangeNotifier {
     }
     notifyListeners();
   }
+
+  Future<void> clearFavorites() async {
+    _favorites.clear();
+    final prefs = await SharedPreferences.getInstance();
+    final keys =
+        prefs.getKeys().where((key) => key.startsWith('favorite_')).toList();
+    for (final key in keys) {
+      await prefs.remove(key);
+    }
+    notifyListeners();
+  }
 }

@@ -57,7 +57,8 @@ class _FavoriteScreen extends State<FavoriteScreen> {
                   const SizedBox(height: 16),
                   ElevatedButton(
                     onPressed: () {
-                      Navigator.of(context, rootNavigator: true).pushNamed('/signin');
+                      Navigator.of(context, rootNavigator: true)
+                          .pushNamed('/signin');
                     },
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.deepPurple,
@@ -91,6 +92,8 @@ class _FavoriteScreen extends State<FavoriteScreen> {
                   itemCount: favoriteCandis.length,
                   itemBuilder: (context, index) {
                     final candi = favoriteCandis[index];
+                    final heroTag = 'favorite_${candi.imageAsset}';
+
                     return Card(
                       margin: const EdgeInsets.only(bottom: 12),
                       shape: RoundedRectangleBorder(
@@ -103,22 +106,28 @@ class _FavoriteScreen extends State<FavoriteScreen> {
                           Navigator.push(
                             context,
                             MaterialPageRoute(
-                              builder: (context) => DetailScreen(candi: candi),
+                              builder: (context) => DetailScreen(
+                                candi: candi,
+                                heroTag: heroTag,
+                              ),
                             ),
                           );
                         },
                         child: Row(
                           children: [
-                            ClipRRect(
-                              borderRadius: const BorderRadius.only(
-                                topLeft: Radius.circular(15),
-                                bottomLeft: Radius.circular(15),
-                              ),
-                              child: Image.asset(
-                                candi.imageAsset,
-                                width: 100,
-                                height: 100,
-                                fit: BoxFit.cover,
+                            Hero(
+                              tag: heroTag,
+                              child: ClipRRect(
+                                borderRadius: const BorderRadius.only(
+                                  topLeft: Radius.circular(15),
+                                  bottomLeft: Radius.circular(15),
+                                ),
+                                child: Image.asset(
+                                  candi.imageAsset,
+                                  width: 100,
+                                  height: 100,
+                                  fit: BoxFit.cover,
+                                ),
                               ),
                             ),
                             Expanded(

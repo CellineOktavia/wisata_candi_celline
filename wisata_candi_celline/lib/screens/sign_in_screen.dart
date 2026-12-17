@@ -52,8 +52,8 @@ class _SignInScreenState extends State<SignInScreen> {
       final Future<SharedPreferences> prefsFuture =
           SharedPreferences.getInstance();
 
-      final String username = _usernameController.text;
-      final String password = _passwordController.text;
+      final String username = _usernameController.text.trim();
+      final String password = _passwordController.text.trim();
       print('Sign in attempt');
 
       if (username.isNotEmpty && password.isNotEmpty) {
@@ -66,32 +66,42 @@ class _SignInScreenState extends State<SignInScreen> {
           if (username == decryptedUsername && password == decryptedPassword) {
             _errorText = '';
             _isSignedIn = true;
-            prefs.setBool('isSignedIn', true);
+            await prefs.setBool('isSignedIn', true);
 
             if (!mounted) return;
             context.read<AuthProvider>().signIn(decryptedUsername!);
 
             // Pemanggilan untuk menghapus semua halaman dalam tumpukan navigasi
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              Navigator.of(context).popUntil((route) => route.isFirst);
-            });
-
             // Sign in berhasil, navigasikan ke layar utama
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              Navigator.pushReplacementNamed(context, '/');
-            });
+            if (Navigator.canPop(context)) {
+              Navigator.pop(context);
+            } else {
+              Navigator.pushReplacementNamed(context, '/homescreen');
+            }
             print('Sign in succeeded');
           } else {
+            setState(() {
+              _errorText = 'Username atau kata sandi salah';
+            });
             print('Username or password is incorrect');
           }
         } else {
+          setState(() {
+            _errorText = 'Akun tidak ditemukan. Silakan daftar terlebih dahulu.';
+          });
           print('No stored credentials found');
         }
       } else {
+        setState(() {
+          _errorText = 'Username dan kata sandi tidak boleh kosong';
+        });
         print('Username and password cannot be empty');
         // Tambahkan pesan untuk kasus ketika username atau password kosong
       }
     } catch (e) {
+      setState(() {
+        _errorText = 'Terjadi kesalahan saat masuk. Silakan coba lagi.';
+      });
       print('An error occurred: $e');
     }
   }

@@ -25,12 +25,17 @@ class AuthProvider extends ChangeNotifier {
       if (encryptedUsername.isNotEmpty &&
           keyString.isNotEmpty &&
           ivString.isNotEmpty) {
-        final key = encrypt.Key.fromBase64(keyString);
-        final iv = encrypt.IV.fromBase64(ivString);
-        final encrypter = encrypt.Encrypter(encrypt.AES(key));
-        _username = encrypter.decrypt64(encryptedUsername, iv: iv);
+        try {
+          final key = encrypt.Key.fromBase64(keyString);
+          final iv = encrypt.IV.fromBase64(ivString);
+          final encrypter = encrypt.Encrypter(encrypt.AES(key));
+          _username = encrypter.decrypt64(encryptedUsername, iv: iv);
+          _isSignedIn = true;
+        } catch (e) {
+          _isSignedIn = false;
+          _username = '';
+        }
       }
-      _isSignedIn = true;
       notifyListeners();
     }
   }
